@@ -21,17 +21,17 @@ public class AdminDashboardAdvanced extends JFrame {
     public AdminDashboardAdvanced(String adminName) {
         setTitle("Admin Dashboard - Railway Management System");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(1200, 700);
+        setSize(1400, 750);
         setLocationRelativeTo(null);
 
-        // Load background image (same as login page)
+        // Load background image
         try {
             backgroundImage = ImageIO.read(new File("src/com/example/railway/images/train_bg.png"));
         } catch (Exception e) {
             System.out.println("Background image not found, using plain background.");
         }
 
-        // Create background panel (NO overlay - just like UnifiedLogin)
+        // Create background panel
         JPanel bgPanel = new JPanel(new BorderLayout()) {
             @Override
             protected void paintComponent(Graphics g) {
@@ -47,14 +47,13 @@ public class AdminDashboardAdvanced extends JFrame {
         bgPanel.setOpaque(true);
         setContentPane(bgPanel);
 
-        // Sidebar with semi-transparent background
+        // Sidebar
         JPanel sidebar = new JPanel();
         sidebar.setLayout(new BoxLayout(sidebar, BoxLayout.Y_AXIS));
         sidebar.setBackground(new Color(70, 130, 180, 200));
         sidebar.setBorder(new EmptyBorder(30, 20, 30, 20));
         sidebar.setPreferredSize(new Dimension(220, getHeight()));
 
-        // Add logo/title to sidebar
         JLabel dashboardTitle = new JLabel("Admin Panel");
         dashboardTitle.setFont(new Font("SansSerif", Font.BOLD, 20));
         dashboardTitle.setForeground(Color.WHITE);
@@ -78,7 +77,7 @@ public class AdminDashboardAdvanced extends JFrame {
 
         bgPanel.add(sidebar, BorderLayout.WEST);
 
-        // Main content with padding
+        // Main content
         JPanel contentWrapper = new JPanel(new BorderLayout());
         contentWrapper.setOpaque(false);
         contentWrapper.setBorder(new EmptyBorder(20, 20, 20, 20));
@@ -92,14 +91,14 @@ public class AdminDashboardAdvanced extends JFrame {
 
         JPanel trainPanel = createSectionPanel("Train Management");
         JPanel userPanel = createSectionPanel("User Management");
-        JPanel bookingPanel = createSectionPanel("Bookings Overview");
+        JPanel bookingPanel = createBookingsPanelWithStats();
 
-        // Tables with improved styling
+        // Tables with NON-EDITABLE cells
         trainsTable = createStyledTable();
         usersTable = createStyledTable();
         bookingsTable = createStyledTable();
 
-        // Train buttons panel - FIXED VERSION
+        // Train buttons panel
         JPanel trainBtnPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 15));
         trainBtnPanel.setOpaque(true);
         trainBtnPanel.setBackground(new Color(255, 255, 255, 190));
@@ -108,8 +107,6 @@ public class AdminDashboardAdvanced extends JFrame {
         JButton addTrainBtn = createActionButton("➕ Add Train");
         JButton editTrainBtn = createActionButton("✏️ Edit Train");
         JButton deleteTrainBtn = createActionButton("🗑️ Delete Train");
-
-        // Explicitly set delete button colors
         deleteTrainBtn.setBackground(new Color(220, 53, 69));
         deleteTrainBtn.setForeground(Color.WHITE);
         deleteTrainBtn.setOpaque(true);
@@ -119,7 +116,7 @@ public class AdminDashboardAdvanced extends JFrame {
         trainBtnPanel.add(editTrainBtn);
         trainBtnPanel.add(deleteTrainBtn);
 
-        // User buttons panel - FIXED VERSION
+        // User buttons panel
         JPanel usersBtnPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 20, 15));
         usersBtnPanel.setOpaque(true);
         usersBtnPanel.setBackground(new Color(255, 255, 255, 190));
@@ -128,8 +125,6 @@ public class AdminDashboardAdvanced extends JFrame {
         JButton addUserBtn = createActionButton("➕ Add User");
         JButton editUserBtn = createActionButton("✏️ Edit User");
         JButton deleteUserBtn = createActionButton("🗑️ Delete User");
-
-        // Explicitly set delete button colors
         deleteUserBtn.setBackground(new Color(220, 53, 69));
         deleteUserBtn.setForeground(Color.WHITE);
         deleteUserBtn.setOpaque(true);
@@ -139,7 +134,7 @@ public class AdminDashboardAdvanced extends JFrame {
         usersBtnPanel.add(editUserBtn);
         usersBtnPanel.add(deleteUserBtn);
 
-        // Add scroll tables to panels
+        // Add components
         JScrollPane trainScroll = createStyledScrollPane(trainsTable);
         JScrollPane userScroll = createStyledScrollPane(usersTable);
         JScrollPane bookingScroll = createStyledScrollPane(bookingsTable);
@@ -154,7 +149,7 @@ public class AdminDashboardAdvanced extends JFrame {
         mainPanel.add(userPanel, "users");
         mainPanel.add(bookingPanel, "bookings");
 
-        // Sidebar actions
+        // Actions
         trainsBtn.addActionListener(e -> {
             cardLayout.show(mainPanel, "trains");
             loadTrains();
@@ -172,24 +167,117 @@ public class AdminDashboardAdvanced extends JFrame {
 
         logoutBtn.addActionListener(e -> {
             dispose();
-            new UnifiedLogin().setVisible(true);
+            try {
+                new UnifiedLogin().setVisible(true);
+            } catch (Exception ex) {
+                System.exit(0);
+            }
         });
 
-        // Train CRUD actions
         addTrainBtn.addActionListener(e -> addTrain());
         editTrainBtn.addActionListener(e -> editTrain());
         deleteTrainBtn.addActionListener(e -> deleteTrain());
 
-        // User CRUD actions
         addUserBtn.addActionListener(e -> addUser());
         editUserBtn.addActionListener(e -> editUser());
         deleteUserBtn.addActionListener(e -> deleteUser());
 
-        // Load default
         loadTrains();
     }
 
-    // ---------- UI Helpers - FIXED VERSION ----------
+    private JPanel createBookingsPanelWithStats() {
+        JPanel panel = new JPanel(new BorderLayout(15, 15));
+        panel.setOpaque(true);
+        panel.setBackground(new Color(255, 255, 255, 190));
+        panel.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(70, 130, 180), 3),
+                BorderFactory.createEmptyBorder(25, 25, 25, 25)
+        ));
+
+        JLabel label = new JLabel("Bookings Overview", SwingConstants.CENTER);
+        label.setFont(new Font("SansSerif", Font.BOLD, 24));
+        label.setForeground(primaryBlue);
+        panel.add(label, BorderLayout.NORTH);
+
+        panel.add(createBookingsStatsPanel(), BorderLayout.NORTH);
+
+        return panel;
+    }
+
+    private JPanel createBookingsStatsPanel() {
+        JPanel outerPanel = new JPanel(new BorderLayout());
+        outerPanel.setOpaque(false);
+
+        JLabel label = new JLabel("Bookings Overview", SwingConstants.CENTER);
+        label.setFont(new Font("SansSerif", Font.BOLD, 24));
+        label.setForeground(primaryBlue);
+        label.setBorder(BorderFactory.createEmptyBorder(0, 0, 15, 0));
+        outerPanel.add(label, BorderLayout.NORTH);
+
+        JPanel statsPanel = new JPanel(new GridLayout(1, 4, 15, 0));
+        statsPanel.setOpaque(false);
+        statsPanel.setBorder(BorderFactory.createEmptyBorder(10, 10, 15, 10));
+
+        try (Connection con = DBConnection.getConnection()) {
+            // Total Bookings
+            Statement st1 = con.createStatement();
+            ResultSet rs1 = st1.executeQuery("SELECT COUNT(*) as total FROM bookings");
+            rs1.next();
+            int totalBookings = rs1.getInt("total");
+
+            // Total Revenue
+            Statement st2 = con.createStatement();
+            ResultSet rs2 = st2.executeQuery("SELECT SUM(total_fare) as revenue FROM bookings");
+            rs2.next();
+            double totalRevenue = rs2.getDouble("revenue");
+
+            // Total Passengers
+            Statement st3 = con.createStatement();
+            ResultSet rs3 = st3.executeQuery("SELECT SUM(seats_booked) as passengers FROM bookings");
+            rs3.next();
+            int totalPassengers = rs3.getInt("passengers");
+
+            // Today's Bookings
+            Statement st4 = con.createStatement();
+            ResultSet rs4 = st4.executeQuery("SELECT COUNT(*) as today FROM bookings WHERE DATE(booking_time) = CURDATE()");
+            rs4.next();
+            int todayBookings = rs4.getInt("today");
+
+            statsPanel.add(createStatCard("Total Bookings", String.valueOf(totalBookings), new Color(52, 152, 219)));
+            statsPanel.add(createStatCard("Total Revenue", String.format("₹%.2f", totalRevenue), new Color(46, 204, 113)));
+            statsPanel.add(createStatCard("Total Passengers", String.valueOf(totalPassengers), new Color(155, 89, 182)));
+            statsPanel.add(createStatCard("Today's Bookings", String.valueOf(todayBookings), new Color(230, 126, 34)));
+
+        } catch (Exception ex) {
+            System.out.println("Error loading stats: " + ex.getMessage());
+        }
+
+        outerPanel.add(statsPanel, BorderLayout.CENTER);
+        return outerPanel;
+    }
+
+    private JPanel createStatCard(String label, String value, Color color) {
+        JPanel card = new JPanel(new BorderLayout(5, 5));
+        card.setBackground(new Color(255, 255, 255, 220));
+        card.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(color, 3),
+                BorderFactory.createEmptyBorder(15, 15, 15, 15)
+        ));
+
+        JLabel labelText = new JLabel(label, SwingConstants.CENTER);
+        labelText.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        labelText.setForeground(Color.DARK_GRAY);
+
+        JLabel valueText = new JLabel(value, SwingConstants.CENTER);
+        valueText.setFont(new Font("SansSerif", Font.BOLD, 20));
+        valueText.setForeground(color);
+
+        card.add(labelText, BorderLayout.NORTH);
+        card.add(valueText, BorderLayout.CENTER);
+
+        return card;
+    }
+
     private JButton createSidebarButton(String text) {
         JButton btn = new JButton(text);
         btn.setFont(new Font("SansSerif", Font.BOLD, 16));
@@ -219,9 +307,9 @@ public class AdminDashboardAdvanced extends JFrame {
         btn.setFont(new Font("SansSerif", Font.BOLD, 14));
         btn.setBackground(primaryBlue);
         btn.setForeground(Color.WHITE);
-        btn.setOpaque(true); // FIXED - Ensures button is opaque
-        btn.setContentAreaFilled(true); // FIXED - Fills the content area with background color
-        btn.setBorderPainted(true); // FIXED - Paints the border
+        btn.setOpaque(true);
+        btn.setContentAreaFilled(true);
+        btn.setBorderPainted(true);
         btn.setFocusPainted(false);
         btn.setBorder(BorderFactory.createCompoundBorder(
                 BorderFactory.createLineBorder(new Color(50, 100, 150), 2),
@@ -235,7 +323,6 @@ public class AdminDashboardAdvanced extends JFrame {
                 btn.setBackground(btn.getBackground().darker());
             }
             public void mouseExited(java.awt.event.MouseEvent evt) {
-                // Check if it's the delete button (red) - improved detection
                 if (btn.getBackground().getRed() > 150 && btn.getBackground().getGreen() < 100) {
                     btn.setBackground(new Color(220, 53, 69));
                 } else {
@@ -263,13 +350,20 @@ public class AdminDashboardAdvanced extends JFrame {
         return panel;
     }
 
+    // UPDATED: Create non-editable table
     private JTable createStyledTable() {
-        JTable table = new JTable();
-        table.setFont(new Font("SansSerif", Font.PLAIN, 13));
+        JTable table = new JTable() {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false; // Make all cells non-editable
+            }
+        };
+        table.setFont(new Font("SansSerif", Font.PLAIN, 12));
         table.setRowHeight(28);
         table.setGridColor(new Color(200, 200, 200));
         table.setSelectionBackground(new Color(70, 130, 180, 100));
         table.setSelectionForeground(Color.BLACK);
+        table.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
         return table;
     }
 
@@ -279,9 +373,8 @@ public class AdminDashboardAdvanced extends JFrame {
         scrollPane.getViewport().setBackground(Color.WHITE);
         scrollPane.setBorder(BorderFactory.createLineBorder(new Color(70, 130, 180), 1));
 
-        // Style table header
         JTableHeader header = table.getTableHeader();
-        header.setFont(new Font("SansSerif", Font.BOLD, 14));
+        header.setFont(new Font("SansSerif", Font.BOLD, 13));
         header.setBackground(primaryBlue);
         header.setForeground(Color.WHITE);
         header.setPreferredSize(new Dimension(header.getWidth(), 35));
@@ -289,7 +382,6 @@ public class AdminDashboardAdvanced extends JFrame {
         return scrollPane;
     }
 
-    // ---------- Database methods remain unchanged ----------
     private void loadTrains() {
         try (Connection con = DBConnection.getConnection();
              Statement st = con.createStatement();
@@ -309,12 +401,58 @@ public class AdminDashboardAdvanced extends JFrame {
     private void loadBookings() {
         try (Connection con = DBConnection.getConnection();
              Statement st = con.createStatement();
-             ResultSet rs = st.executeQuery("SELECT * FROM bookings")) {
-            bookingsTable.setModel(buildTableModel(rs));
+             ResultSet rs = st.executeQuery(
+                     "SELECT b.booking_id, b.pnr, b.passenger_name, " +
+                             "t.train_name, t.source, t.destination, " +
+                             "b.journey_date, b.seats_booked, b.total_fare, b.booked_by, b.booking_time " +
+                             "FROM bookings b " +
+                             "JOIN trains t ON b.train_id = t.train_id " +
+                             "ORDER BY b.booking_time DESC")) {
+
+            String[] columns = {"ID", "PNR", "Passenger", "Train", "Source",
+                    "Destination", "Date", "Seats", "Fare (₹)", "Booked By", "Booked On"};
+            DefaultTableModel model = new DefaultTableModel(columns, 0) {
+                @Override
+                public boolean isCellEditable(int row, int column) {
+                    return false; // Make non-editable
+                }
+            };
+
+            while (rs.next()) {
+                Object[] row = {
+                        rs.getInt("booking_id"),
+                        rs.getString("pnr"),
+                        rs.getString("passenger_name"),
+                        rs.getString("train_name"),
+                        rs.getString("source"),
+                        rs.getString("destination"),
+                        rs.getDate("journey_date"),
+                        rs.getInt("seats_booked"),
+                        String.format("%.2f", rs.getDouble("total_fare")),
+                        rs.getString("booked_by"),
+                        rs.getTimestamp("booking_time").toString().substring(0, 16)
+                };
+                model.addRow(row);
+            }
+
+            bookingsTable.setModel(model);
+
+            // Set column widths
+            bookingsTable.getColumnModel().getColumn(0).setPreferredWidth(50);
+            bookingsTable.getColumnModel().getColumn(1).setPreferredWidth(80);
+            bookingsTable.getColumnModel().getColumn(2).setPreferredWidth(120);
+            bookingsTable.getColumnModel().getColumn(3).setPreferredWidth(130);
+            bookingsTable.getColumnModel().getColumn(4).setPreferredWidth(100);
+            bookingsTable.getColumnModel().getColumn(5).setPreferredWidth(100);
+            bookingsTable.getColumnModel().getColumn(6).setPreferredWidth(90);
+            bookingsTable.getColumnModel().getColumn(7).setPreferredWidth(60);
+            bookingsTable.getColumnModel().getColumn(8).setPreferredWidth(90);
+            bookingsTable.getColumnModel().getColumn(9).setPreferredWidth(90);
+            bookingsTable.getColumnModel().getColumn(10).setPreferredWidth(120);
+
         } catch (Exception ex) { showError(ex); }
     }
 
-    // ---------- CRUD methods remain unchanged ----------
     private void addTrain() {
         JTextField name = new JTextField();
         JTextField src = new JTextField();
@@ -453,14 +591,19 @@ public class AdminDashboardAdvanced extends JFrame {
         }
     }
 
-    // ---------- Utility methods remain unchanged ----------
     private DefaultTableModel buildTableModel(ResultSet rs) throws Exception {
         ResultSetMetaData meta = rs.getMetaData();
         int colCount = meta.getColumnCount();
         String[] cols = new String[colCount];
         for (int i = 0; i < colCount; i++) cols[i] = meta.getColumnName(i + 1);
 
-        DefaultTableModel model = new DefaultTableModel(cols, 0);
+        DefaultTableModel model = new DefaultTableModel(cols, 0) {
+            @Override
+            public boolean isCellEditable(int row, int column) {
+                return false; // Make non-editable
+            }
+        };
+
         while (rs.next()) {
             Object[] row = new Object[colCount];
             for (int i = 0; i < colCount; i++) row[i] = rs.getObject(i + 1);

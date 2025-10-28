@@ -2,7 +2,6 @@ package com.example.railway;
 
 import javax.swing.*;
 import java.awt.*;
-import java.awt.image.*;
 import java.io.File;
 import javax.imageio.ImageIO;
 import java.sql.*;
@@ -10,186 +9,260 @@ import java.sql.*;
 public class UnifiedLogin extends JFrame {
     private JTextField usernameField;
     private JPasswordField passwordField;
-    private JButton loginButton, clearButton;
-    private JLabel titleLabel, footerLabel, userLabel, passLabel;
+    private JButton loginButton, signUpButton;
     private Image backgroundImage;
 
     public UnifiedLogin() {
-        // Frame setup
+        // Frame setup with NORMAL decorations
         setTitle("Railway Ticket Booking - Login");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-        setSize(700, 500);
+        setSize(800, 600);
         setLocationRelativeTo(null);
         setResizable(false);
 
-        // Load background image (change path if needed)
+        // Load background image
         try {
             backgroundImage = ImageIO.read(new File("src/com/example/railway/images/train_bg.png"));
         } catch (Exception e) {
             System.out.println("Background image not found. Using plain background.");
         }
 
-        // Background panel with image
+        // Background panel with gradient overlay
         JPanel backgroundPanel = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
+                Graphics2D g2d = (Graphics2D) g;
+                g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
                 if (backgroundImage != null) {
-                    g.drawImage(backgroundImage, 0, 0, getWidth(), getHeight(), this);
+                    g2d.drawImage(backgroundImage, 0, 0, getWidth(), getHeight(), this);
+                    // Subtle dark overlay
+                    g2d.setColor(new Color(0, 0, 0, 80));
+                    g2d.fillRect(0, 0, getWidth(), getHeight());
                 } else {
-                    g.setColor(Color.LIGHT_GRAY);
-                    g.fillRect(0, 0, getWidth(), getHeight());
+                    // Gradient fallback
+                    GradientPaint gradient = new GradientPaint(
+                            0, 0, new Color(41, 128, 185),
+                            0, getHeight(), new Color(52, 152, 219)
+                    );
+                    g2d.setPaint(gradient);
+                    g2d.fillRect(0, 0, getWidth(), getHeight());
                 }
             }
         };
         backgroundPanel.setLayout(new GridBagLayout());
 
-        // Frosted glass-style panel
-        JPanel panel = new JPanel(new GridBagLayout());
-        panel.setBackground(new Color(255, 255, 255, 190)); // Semi-transparent white
-        panel.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(70, 130, 180), 2),
-                BorderFactory.createEmptyBorder(20, 30, 20, 30)
+        // Modern login card
+        JPanel loginCard = new JPanel();
+        loginCard.setLayout(new BoxLayout(loginCard, BoxLayout.Y_AXIS));
+        loginCard.setBackground(new Color(255, 255, 255, 250));
+        loginCard.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+                BorderFactory.createEmptyBorder(40, 50, 40, 50)
         ));
+        loginCard.setPreferredSize(new Dimension(450, 520));
 
         // Theme colors & fonts
-        Color primaryBlue = new Color(70, 130, 180);
-        Color accentGray = new Color(245, 245, 245);
-        Font fontMain = new Font("SansSerif", Font.BOLD, 20);
-        Font fontSmall = new Font("SansSerif", Font.PLAIN, 16);
+        Color primaryBlue = new Color(41, 128, 185);
+        Color successGreen = new Color(46, 204, 113);
+        Font titleFont = new Font("Segoe UI", Font.BOLD, 28);
+        Font subtitleFont = new Font("Segoe UI", Font.PLAIN, 13);
+        Font labelFont = new Font("Segoe UI", Font.BOLD, 12);
+        Font inputFont = new Font("Segoe UI", Font.PLAIN, 14);
+        Font buttonFont = new Font("Segoe UI", Font.BOLD, 14);
 
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(12, 12, 12, 12);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
+        // Icon/Logo
+        JLabel iconLabel = new JLabel("🚂", SwingConstants.CENTER);
+        iconLabel.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 45));
+        iconLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        loginCard.add(iconLabel);
+        loginCard.add(Box.createVerticalStrut(15));
 
         // Title
-        titleLabel = new JLabel("Railway Ticket Booking System", SwingConstants.CENTER);
-        titleLabel.setFont(new Font("SansSerif", Font.BOLD, 22));
+        JLabel titleLabel = new JLabel("Welcome Back");
+        titleLabel.setFont(titleFont);
         titleLabel.setForeground(primaryBlue);
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        gbc.gridwidth = 2;
-        panel.add(titleLabel, gbc);
+        titleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        loginCard.add(titleLabel);
+        loginCard.add(Box.createVerticalStrut(8));
 
-        // Username label
-        userLabel = new JLabel("Username:");
-        userLabel.setFont(fontSmall);
-        userLabel.setForeground(Color.BLACK);
-        gbc.gridx = 0;
-        gbc.gridy = 1;
-        gbc.gridwidth = 1;
-        panel.add(userLabel, gbc);
+        // Subtitle
+        JLabel subtitleLabel = new JLabel("Login to access your railway bookings");
+        subtitleLabel.setFont(subtitleFont);
+        subtitleLabel.setForeground(new Color(127, 140, 141));
+        subtitleLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        loginCard.add(subtitleLabel);
+        loginCard.add(Box.createVerticalStrut(30));
 
-        // Username field
-        usernameField = new JTextField(15);
-        usernameField.setEditable(true);
-        usernameField.setFont(fontSmall);
-        usernameField.setBackground(new Color(255, 255, 255, 230));
-        usernameField.setBorder(BorderFactory.createLineBorder(primaryBlue, 1, true));
-        gbc.gridx = 1;
-        gbc.gridy = 1;
-        panel.add(usernameField, gbc);
+        // Username section
+        JPanel usernamePanel = new JPanel();
+        usernamePanel.setLayout(new BoxLayout(usernamePanel, BoxLayout.Y_AXIS));
+        usernamePanel.setOpaque(false);
+        usernamePanel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        // Password label
-        passLabel = new JLabel("Password:");
-        passLabel.setFont(fontSmall);
-        passLabel.setForeground(Color.BLACK);
-        gbc.gridx = 0;
-        gbc.gridy = 2;
-        panel.add(passLabel, gbc);
+        JLabel userLabel = new JLabel("USERNAME");
+        userLabel.setFont(labelFont);
+        userLabel.setForeground(new Color(52, 73, 94));
+        userLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        usernamePanel.add(userLabel);
+        usernamePanel.add(Box.createVerticalStrut(8));
 
-        // Password field
-        passwordField = new JPasswordField(15);
-        passwordField.setEditable(true);
-        passwordField.setFont(fontSmall);
-        passwordField.setBackground(new Color(255, 255, 255, 230));
-        passwordField.setBorder(BorderFactory.createLineBorder(primaryBlue, 1, true));
-        gbc.gridx = 1;
-        gbc.gridy = 2;
-        panel.add(passwordField, gbc);
+        usernameField = new JTextField();
+        usernameField.setFont(inputFont);
+        usernameField.setMaximumSize(new Dimension(350, 45));
+        usernameField.setPreferredSize(new Dimension(350, 45));
+        usernameField.setBackground(new Color(250, 250, 250));
+        usernameField.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+                BorderFactory.createEmptyBorder(10, 15, 10, 15)
+        ));
+        usernameField.setAlignmentX(Component.LEFT_ALIGNMENT);
+        usernamePanel.add(usernameField);
 
-        // Login button - ENHANCED VISIBILITY
-        loginButton = new JButton("Login");
-        loginButton.setFont(fontMain);
+        loginCard.add(usernamePanel);
+        loginCard.add(Box.createVerticalStrut(18));
+
+        // Password section
+        JPanel passwordPanel = new JPanel();
+        passwordPanel.setLayout(new BoxLayout(passwordPanel, BoxLayout.Y_AXIS));
+        passwordPanel.setOpaque(false);
+        passwordPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
+
+        JLabel passLabel = new JLabel("PASSWORD");
+        passLabel.setFont(labelFont);
+        passLabel.setForeground(new Color(52, 73, 94));
+        passLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        passwordPanel.add(passLabel);
+        passwordPanel.add(Box.createVerticalStrut(8));
+
+        passwordField = new JPasswordField();
+        passwordField.setFont(inputFont);
+        passwordField.setMaximumSize(new Dimension(350, 45));
+        passwordField.setPreferredSize(new Dimension(350, 45));
+        passwordField.setBackground(new Color(250, 250, 250));
+        passwordField.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+                BorderFactory.createEmptyBorder(10, 15, 10, 15)
+        ));
+        passwordField.setEchoChar('●');
+        passwordField.setAlignmentX(Component.LEFT_ALIGNMENT);
+        passwordPanel.add(passwordField);
+
+        loginCard.add(passwordPanel);
+        loginCard.add(Box.createVerticalStrut(25));
+
+        // Login button
+        loginButton = new JButton("LOGIN");
+        loginButton.setFont(buttonFont);
         loginButton.setBackground(primaryBlue);
         loginButton.setForeground(Color.WHITE);
-        loginButton.setOpaque(true); // ADDED for visibility
-        loginButton.setContentAreaFilled(true); // ADDED for visibility
-        loginButton.setBorderPainted(true); // ADDED for visibility
+        loginButton.setOpaque(true);
+        loginButton.setContentAreaFilled(true);
+        loginButton.setBorderPainted(false);
         loginButton.setFocusPainted(false);
-        loginButton.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(50, 100, 150), 2),
-                BorderFactory.createEmptyBorder(10, 16, 10, 16)
-        ));
+        loginButton.setMaximumSize(new Dimension(350, 48));
+        loginButton.setPreferredSize(new Dimension(350, 48));
+        loginButton.setAlignmentX(Component.CENTER_ALIGNMENT);
         loginButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
 
-        // Add hover effect for login button
         loginButton.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseEntered(java.awt.event.MouseEvent evt) {
-                loginButton.setBackground(new Color(41, 128, 185));
+                loginButton.setBackground(new Color(52, 152, 219));
             }
             public void mouseExited(java.awt.event.MouseEvent evt) {
                 loginButton.setBackground(primaryBlue);
             }
         });
 
-        gbc.gridx = 0;
-        gbc.gridy = 3;
-        gbc.gridwidth = 2;
-        panel.add(loginButton, gbc);
+        loginCard.add(loginButton);
+        loginCard.add(Box.createVerticalStrut(15));
 
-        // Clear button - ENHANCED VISIBILITY
-        clearButton = new JButton("Clear");
-        clearButton.setFont(fontSmall);
-        clearButton.setBackground(new Color(220, 53, 69));
-        clearButton.setForeground(Color.WHITE);
-        clearButton.setOpaque(true); // ADDED for visibility
-        clearButton.setContentAreaFilled(true); // ADDED for visibility
-        clearButton.setBorderPainted(true); // ADDED for visibility
-        clearButton.setFocusPainted(false);
-        clearButton.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(180, 40, 55), 2),
-                BorderFactory.createEmptyBorder(8, 16, 8, 16)
-        ));
-        clearButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        // OR divider
+        JPanel dividerPanel = new JPanel(new BorderLayout(10, 0));
+        dividerPanel.setOpaque(false);
+        dividerPanel.setMaximumSize(new Dimension(350, 20));
+        dividerPanel.setAlignmentX(Component.CENTER_ALIGNMENT);
 
-        // Add hover effect for clear button
-        clearButton.addMouseListener(new java.awt.event.MouseAdapter() {
+        JSeparator leftLine = new JSeparator();
+        leftLine.setForeground(new Color(189, 195, 199));
+        JLabel orLabel = new JLabel("OR");
+        orLabel.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        orLabel.setForeground(new Color(149, 165, 166));
+        JSeparator rightLine = new JSeparator();
+        rightLine.setForeground(new Color(189, 195, 199));
+
+        dividerPanel.add(leftLine, BorderLayout.WEST);
+        dividerPanel.add(orLabel, BorderLayout.CENTER);
+        dividerPanel.add(rightLine, BorderLayout.EAST);
+
+        loginCard.add(dividerPanel);
+        loginCard.add(Box.createVerticalStrut(15));
+
+        // Sign Up button
+        signUpButton = new JButton("CREATE NEW ACCOUNT");
+        signUpButton.setFont(buttonFont);
+        signUpButton.setBackground(successGreen);
+        signUpButton.setForeground(Color.WHITE);
+        signUpButton.setOpaque(true);
+        signUpButton.setContentAreaFilled(true);
+        signUpButton.setBorderPainted(false);
+        signUpButton.setFocusPainted(false);
+        signUpButton.setMaximumSize(new Dimension(350, 48));
+        signUpButton.setPreferredSize(new Dimension(350, 48));
+        signUpButton.setAlignmentX(Component.CENTER_ALIGNMENT);
+        signUpButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        signUpButton.addMouseListener(new java.awt.event.MouseAdapter() {
             public void mouseEntered(java.awt.event.MouseEvent evt) {
-                clearButton.setBackground(new Color(200, 35, 51));
+                signUpButton.setBackground(new Color(39, 174, 96));
             }
             public void mouseExited(java.awt.event.MouseEvent evt) {
-                clearButton.setBackground(new Color(220, 53, 69));
+                signUpButton.setBackground(successGreen);
             }
         });
 
-        gbc.gridx = 0;
-        gbc.gridy = 4;
-        gbc.gridwidth = 2;
-        panel.add(clearButton, gbc);
+        loginCard.add(signUpButton);
+        loginCard.add(Box.createVerticalStrut(20));
 
         // Footer
-        footerLabel = new JLabel("© 2025 Indian Railway Booking System", SwingConstants.CENTER);
-        footerLabel.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        footerLabel.setForeground(Color.DARK_GRAY);
-        gbc.gridx = 0;
-        gbc.gridy = 5;
-        gbc.gridwidth = 2;
-        panel.add(footerLabel, gbc);
+        JLabel footerLabel = new JLabel("© 2025 Indian Railway Booking System");
+        footerLabel.setFont(new Font("Segoe UI", Font.PLAIN, 10));
+        footerLabel.setForeground(new Color(149, 165, 166));
+        footerLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
+        loginCard.add(footerLabel);
 
-        // Add frosted panel to background
-        backgroundPanel.add(panel);
+        // Add card to background
+        backgroundPanel.add(loginCard);
         add(backgroundPanel);
 
         // Button actions
         loginButton.addActionListener(e -> authenticateUser());
-        clearButton.addActionListener(e -> {
-            usernameField.setText("");
-            passwordField.setText("");
-        });
+        signUpButton.addActionListener(e -> showSignUpDialog());
 
         // ENTER key support
         getRootPane().setDefaultButton(loginButton);
+
+        // Focus effects
+        addFocusEffects(usernameField, primaryBlue);
+        addFocusEffects(passwordField, primaryBlue);
+    }
+
+    private void addFocusEffects(JTextField field, Color color) {
+        field.addFocusListener(new java.awt.event.FocusAdapter() {
+            public void focusGained(java.awt.event.FocusEvent evt) {
+                field.setBorder(BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(color, 2),
+                        BorderFactory.createEmptyBorder(9, 14, 9, 14)
+                ));
+            }
+            public void focusLost(java.awt.event.FocusEvent evt) {
+                field.setBorder(BorderFactory.createCompoundBorder(
+                        BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+                        BorderFactory.createEmptyBorder(10, 15, 10, 15)
+                ));
+            }
+        });
     }
 
     private void authenticateUser() {
@@ -197,7 +270,7 @@ public class UnifiedLogin extends JFrame {
         String password = new String(passwordField.getPassword()).trim();
 
         if (username.isEmpty() || password.isEmpty()) {
-            JOptionPane.showMessageDialog(this, "Please enter both username and password.", "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Please enter both username and password.", "Input Required", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -212,7 +285,7 @@ public class UnifiedLogin extends JFrame {
                 String fullName = rs.getString("full_name");
                 String role = rs.getString("role");
 
-                JOptionPane.showMessageDialog(this, "Login successful as " + role + "!", "Success", JOptionPane.INFORMATION_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Welcome " + fullName + "!", "Login Successful", JOptionPane.INFORMATION_MESSAGE);
                 dispose();
 
                 if (role.equalsIgnoreCase("admin")) {
@@ -221,11 +294,192 @@ public class UnifiedLogin extends JFrame {
                     new UserDashboardAdvanced(username).setVisible(true);
                 }
             } else {
-                JOptionPane.showMessageDialog(this, "Invalid username or password.", "Login Failed", JOptionPane.ERROR_MESSAGE);
+                JOptionPane.showMessageDialog(this, "Invalid username or password.", "Authentication Failed", JOptionPane.ERROR_MESSAGE);
             }
         } catch (Exception ex) {
-            JOptionPane.showMessageDialog(this, "Error connecting to database:\n" + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Error connecting to database:\n" + ex.getMessage(), "Connection Error", JOptionPane.ERROR_MESSAGE);
         }
+    }
+
+    private void showSignUpDialog() {
+        JDialog signUpDialog = new JDialog(this, "Create New Account", true);
+        signUpDialog.setSize(500, 480);
+        signUpDialog.setLocationRelativeTo(this);
+        signUpDialog.setResizable(false);
+
+        JPanel dialogPanel = new JPanel(new GridBagLayout());
+        dialogPanel.setBackground(Color.WHITE);
+        dialogPanel.setBorder(BorderFactory.createEmptyBorder(30, 40, 30, 40));
+
+        GridBagConstraints gbc = new GridBagConstraints();
+        gbc.insets = new Insets(10, 10, 10, 10);
+        gbc.fill = GridBagConstraints.HORIZONTAL;
+
+        // Title
+        JLabel titleLabel = new JLabel("Create Your Account", SwingConstants.CENTER);
+        titleLabel.setFont(new Font("Segoe UI", Font.BOLD, 22));
+        titleLabel.setForeground(new Color(41, 128, 185));
+        gbc.gridx = 0;
+        gbc.gridy = 0;
+        gbc.gridwidth = 2;
+        dialogPanel.add(titleLabel, gbc);
+
+        Font labelFont = new Font("Segoe UI", Font.BOLD, 11);
+        Font inputFont = new Font("Segoe UI", Font.PLAIN, 13);
+
+        // Username
+        gbc.gridwidth = 1;
+        gbc.gridy = 1;
+        gbc.gridx = 0;
+        JLabel usernameLabel = new JLabel("USERNAME");
+        usernameLabel.setFont(labelFont);
+        dialogPanel.add(usernameLabel, gbc);
+
+        gbc.gridx = 1;
+        JTextField signUpUsernameField = new JTextField(18);
+        signUpUsernameField.setFont(inputFont);
+        signUpUsernameField.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+                BorderFactory.createEmptyBorder(8, 10, 8, 10)
+        ));
+        dialogPanel.add(signUpUsernameField, gbc);
+
+        // Full Name
+        gbc.gridy = 2;
+        gbc.gridx = 0;
+        JLabel fullNameLabel = new JLabel("FULL NAME");
+        fullNameLabel.setFont(labelFont);
+        dialogPanel.add(fullNameLabel, gbc);
+
+        gbc.gridx = 1;
+        JTextField fullNameField = new JTextField(18);
+        fullNameField.setFont(inputFont);
+        fullNameField.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+                BorderFactory.createEmptyBorder(8, 10, 8, 10)
+        ));
+        dialogPanel.add(fullNameField, gbc);
+
+        // Password
+        gbc.gridy = 3;
+        gbc.gridx = 0;
+        JLabel passwordLabel = new JLabel("PASSWORD");
+        passwordLabel.setFont(labelFont);
+        dialogPanel.add(passwordLabel, gbc);
+
+        gbc.gridx = 1;
+        JPasswordField signUpPasswordField = new JPasswordField(18);
+        signUpPasswordField.setFont(inputFont);
+        signUpPasswordField.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+                BorderFactory.createEmptyBorder(8, 10, 8, 10)
+        ));
+        dialogPanel.add(signUpPasswordField, gbc);
+
+        // Confirm Password
+        gbc.gridy = 4;
+        gbc.gridx = 0;
+        JLabel confirmPasswordLabel = new JLabel("CONFIRM PASSWORD");
+        confirmPasswordLabel.setFont(labelFont);
+        dialogPanel.add(confirmPasswordLabel, gbc);
+
+        gbc.gridx = 1;
+        JPasswordField confirmPasswordField = new JPasswordField(18);
+        confirmPasswordField.setFont(inputFont);
+        confirmPasswordField.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(189, 195, 199), 1),
+                BorderFactory.createEmptyBorder(8, 10, 8, 10)
+        ));
+        dialogPanel.add(confirmPasswordField, gbc);
+
+        // Buttons
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.CENTER, 15, 0));
+        buttonPanel.setOpaque(false);
+
+        JButton registerButton = new JButton("REGISTER");
+        registerButton.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        registerButton.setBackground(new Color(46, 204, 113));
+        registerButton.setForeground(Color.WHITE);
+        registerButton.setOpaque(true);
+        registerButton.setContentAreaFilled(true);
+        registerButton.setBorderPainted(false);
+        registerButton.setFocusPainted(false);
+        registerButton.setBorder(BorderFactory.createEmptyBorder(10, 25, 10, 25));
+        registerButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        JButton cancelButton = new JButton("CANCEL");
+        cancelButton.setFont(new Font("Segoe UI", Font.BOLD, 13));
+        cancelButton.setBackground(new Color(231, 76, 60));
+        cancelButton.setForeground(Color.WHITE);
+        cancelButton.setOpaque(true);
+        cancelButton.setContentAreaFilled(true);
+        cancelButton.setBorderPainted(false);
+        cancelButton.setFocusPainted(false);
+        cancelButton.setBorder(BorderFactory.createEmptyBorder(10, 25, 10, 25));
+        cancelButton.setCursor(new Cursor(Cursor.HAND_CURSOR));
+
+        buttonPanel.add(registerButton);
+        buttonPanel.add(cancelButton);
+
+        gbc.gridx = 0;
+        gbc.gridy = 5;
+        gbc.gridwidth = 2;
+        gbc.insets = new Insets(20, 10, 10, 10);
+        dialogPanel.add(buttonPanel, gbc);
+
+        signUpDialog.add(dialogPanel);
+
+        // Register action
+        registerButton.addActionListener(e -> {
+            String username = signUpUsernameField.getText().trim();
+            String fullName = fullNameField.getText().trim();
+            String password = new String(signUpPasswordField.getPassword()).trim();
+            String confirmPassword = new String(confirmPasswordField.getPassword()).trim();
+
+            if (username.isEmpty() || fullName.isEmpty() || password.isEmpty() || confirmPassword.isEmpty()) {
+                JOptionPane.showMessageDialog(signUpDialog, "All fields are required!", "Input Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            if (username.length() < 3) {
+                JOptionPane.showMessageDialog(signUpDialog, "Username must be at least 3 characters long!", "Input Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            if (password.length() < 4) {
+                JOptionPane.showMessageDialog(signUpDialog, "Password must be at least 4 characters long!", "Input Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            if (!password.equals(confirmPassword)) {
+                JOptionPane.showMessageDialog(signUpDialog, "Passwords do not match!", "Input Error", JOptionPane.ERROR_MESSAGE);
+                return;
+            }
+
+            try (Connection conn = DBConnection.getConnection()) {
+                String sql = "INSERT INTO users (username, full_name, password, role) VALUES (?, ?, ?, 'user')";
+                PreparedStatement ps = conn.prepareStatement(sql);
+                ps.setString(1, username);
+                ps.setString(2, fullName);
+                ps.setString(3, password);
+                ps.executeUpdate();
+
+                JOptionPane.showMessageDialog(signUpDialog, "Account created successfully!\nYou can now login with your credentials.", "Success", JOptionPane.INFORMATION_MESSAGE);
+                signUpDialog.dispose();
+
+                usernameField.setText(username);
+                passwordField.requestFocus();
+
+            } catch (SQLIntegrityConstraintViolationException ex) {
+                JOptionPane.showMessageDialog(signUpDialog, "Username already exists! Please choose a different username.", "Registration Failed", JOptionPane.ERROR_MESSAGE);
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(signUpDialog, "Error creating account:\n" + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
+            }
+        });
+
+        cancelButton.addActionListener(e -> signUpDialog.dispose());
+
+        signUpDialog.setVisible(true);
     }
 
     public static void main(String[] args) {

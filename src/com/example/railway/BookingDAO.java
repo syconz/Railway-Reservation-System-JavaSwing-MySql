@@ -7,7 +7,19 @@ import java.math.BigDecimal;
 
 public class BookingDAO {
 
-    // --- Load all trains ---
+    // Passenger Info class
+    public static class PassengerInfo {
+        public String name;
+        public int age;
+        public String gender;
+
+        public PassengerInfo(String name, int age, String gender) {
+            this.name = name;
+            this.age = age;
+            this.gender = gender;
+        }
+    }
+
     public List<Train> getAllTrains() throws Exception {
         List<Train> trains = new ArrayList<>();
         String sql = "SELECT train_id, train_name, source, destination, seats_available, fare_per_seat FROM trains";
@@ -28,11 +40,13 @@ public class BookingDAO {
         return trains;
     }
 
-    // --- Book tickets with PNR generation and booked_by ---
-    public String bookTickets(String passengerName, int trainId, Date journeyDate, int seatsToBook, String bookedBy) throws Exception {
+    // NEW: Book tickets with passenger details
+    public String bookTicketsWithPassengers(int trainId, Date journeyDate, List<PassengerInfo> passengers,
+                                            String bookedBy, String transactionId, String paymentMethod, BigDecimal paidAmount) throws Exception {
         String select = "SELECT seats_available, fare_per_seat FROM trains WHERE train_id=? FOR UPDATE";
         String update = "UPDATE trains SET seats_available = seats_available - ? WHERE train_id=?";
-        String insert = "INSERT INTO bookings (pnr, passenger_name, train_id, journey_date, seats_booked, total_fare, booked_by) VALUES (?,?,?,?,?,?,?)";
+        String insertBooking = "INSERT INTO bookings (pnr, passenger_name, train_id, journey_date, seats_booked, total_fare, booked_by, transaction_id, payment_method, payment_amount) VALUES (?,?,?,?,?,?,?,?,?,?)";
+        String insertPassenger = "INSERT INTO passengers (booking_id, passenger_name, age, gender) VALUES (?,?,?,?)";
 
         try (Connection con = DBConnection.getConnection()) {
             con.setAutoCommit(false);
@@ -43,6 +57,8 @@ public class BookingDAO {
 
                 int available = rs.getInt("seats_available");
                 BigDecimal fare = rs.getBigDecimal("fare_per_seat");
+                int seatsToBook = passengers.size();
+
                 if (available < seatsToBook) { con.rollback(); return null; }
 
                 BigDecimal total = fare.multiply(new BigDecimal(seatsToBook));
@@ -55,16 +71,39 @@ public class BookingDAO {
                     psUpd.executeUpdate();
                 }
 
-                // Insert booking with booked_by
-                try (PreparedStatement psIns = con.prepareStatement(insert)) {
+                // Insert booking
+                int bookingId;
+                try (PreparedStatement psIns = con.prepareStatement(insertBooking, Statement.RETURN_GENERATED_KEYS)) {
                     psIns.setString(1, pnr);
-                    psIns.setString(2, passengerName);
+                    psIns.setString(2, passengers.get(0).name); // Primary passenger
                     psIns.setInt(3, trainId);
                     psIns.setDate(4, journeyDate);
                     psIns.setInt(5, seatsToBook);
                     psIns.setBigDecimal(6, total);
-                    psIns.setString(7, bookedBy); // <--- store username
+                    psIns.setString(7, bookedBy);
+                    psIns.setString(8, transactionId);
+                    psIns.setString(9, paymentMethod);
+                    psIns.setBigDecimal(10, paidAmount);
                     psIns.executeUpdate();
+
+                    ResultSet generatedKeys = psIns.getGeneratedKeys();
+                    if (generatedKeys.next()) {
+                        bookingId = generatedKeys.getInt(1);
+                    } else {
+                        throw new SQLException("Failed to get booking ID");
+                    }
+                }
+
+                // Insert all passenger details
+                try (PreparedStatement psPass = con.prepareStatement(insertPassenger)) {
+                    for (PassengerInfo passenger : passengers) {
+                        psPass.setInt(1, bookingId);
+                        psPass.setString(2, passenger.name);
+                        psPass.setInt(3, passenger.age);
+                        psPass.setString(4, passenger.gender);
+                        psPass.addBatch();
+                    }
+                    psPass.executeBatch();
                 }
 
                 con.commit();
@@ -78,7 +117,15 @@ public class BookingDAO {
         }
     }
 
-    // --- Cancel booking with role check ---
+    // OLD: Keep for backward compatibility
+    public String bookTickets(String passengerName, int trainId, Date journeyDate, int seatsToBook, String bookedBy,
+                              String transactionId, String paymentMethod, BigDecimal paidAmount) throws Exception {
+        // Create single passenger for backward compatibility
+        List<PassengerInfo> passengers = new ArrayList<>();
+        passengers.add(new PassengerInfo(passengerName, 25, "Not Specified"));
+        return bookTicketsWithPassengers(trainId, journeyDate, passengers, bookedBy, transactionId, paymentMethod, paidAmount);
+    }
+
     public boolean cancelBooking(String pnr, String username) throws Exception {
         String select = "SELECT train_id, seats_booked, booked_by FROM bookings WHERE pnr=?";
         String delete = "DELETE FROM bookings WHERE pnr=?";
@@ -95,7 +142,6 @@ public class BookingDAO {
                 int seats = rs.getInt("seats_booked");
                 String bookedBy = rs.getString("booked_by");
 
-                // Users can only cancel their own bookings; admins can cancel any
                 if (!username.equals("admin") && !username.equals(bookedBy)) {
                     con.rollback();
                     return false;
@@ -108,7 +154,7 @@ public class BookingDAO {
                     psUpd.executeUpdate();
                 }
 
-                // Delete booking
+                // Delete booking (passengers will be deleted automatically due to CASCADE)
                 try (PreparedStatement psDel = con.prepareStatement(delete)) {
                     psDel.setString(1, pnr);
                     psDel.executeUpdate();
@@ -125,7 +171,6 @@ public class BookingDAO {
         }
     }
 
-    // --- Generate random PNR ---
     private String generatePNR() {
         String chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
         StringBuilder sb = new StringBuilder();
@@ -136,7 +181,6 @@ public class BookingDAO {
         return sb.toString();
     }
 
-    // --- Generate unique PNR ---
     private String generateUniquePNR(Connection con) throws Exception {
         String pnr;
         do {
